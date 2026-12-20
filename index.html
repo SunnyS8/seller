@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Автоматизация для селлеров Ozon / WB / Avito — n8n, отчёты, уведомления</title>
+<meta name="description" content="Настройка автоматизации для продавцов Ozon, Wildberries и Avito: мониторинг цен, уведомления о заказах и сообщениях, черновики ответов на отзывы, финотчёты в Google Sheets/Telegram. Сценарии на n8n." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://sunnys8.github.io/Portfolio/styles.css" />
+<style>
+  .lead { color: var(--muted); max-width: 780px; }
+  .demo-note {
+    display: flex; gap: 12px; align-items: flex-start;
+    border: 1px dashed color-mix(in srgb, var(--accent-2) 45%, transparent);
+    background: color-mix(in srgb, var(--accent-2) 8%, transparent);
+    border-radius: var(--radius); padding: 16px 18px; margin: 22px 0 0;
+    max-width: 860px; font-size: 14.5px; color: var(--muted);
+  }
+  .demo-note strong { color: var(--accent-2); }
+  .panel {
+    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: color-mix(in srgb, var(--bg-soft) 70%, transparent);
+    padding: 22px 24px; max-width: 860px; margin-top: 24px;
+  }
+  .panel p { margin: 0 0 12px; color: var(--muted); }
+  .panel p:last-child { margin-bottom: 0; }
+  .panel strong { color: var(--text); }
+  .panel code { font-family: var(--font-mono); color: var(--accent); font-size: 13.5px; }
+
+  .platforms { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .platform-tag {
+    font-family: var(--font-mono); font-size: 12.5px; padding: 7px 12px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--text); background: color-mix(in srgb, var(--bg-soft) 70%, transparent);
+  }
+  .platform-tag b { color: var(--accent); font-weight: 600; }
+
+  .pain-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; margin-top: 24px; }
+  @media (max-width: 760px) { .pain-grid { grid-template-columns: 1fr; } }
+  .pain {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    padding: 20px 20px 18px;
+  }
+  .pain__tag { font-family: var(--font-mono); font-size: 12px; color: var(--accent-2); margin-bottom: 8px; display: block; }
+  .pain h3 { margin: 0 0 8px; font-size: 17px; }
+  .pain p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+
+  .flow-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; margin-top: 26px; }
+  @media (max-width: 900px) { .flow-grid { grid-template-columns: 1fr; } }
+  .flow {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: color-mix(in srgb, var(--card) 82%, transparent);
+    padding: 22px; box-shadow: var(--shadow);
+  }
+  .flow__head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+  .flow__num { font-family: var(--font-mono); color: var(--accent); font-size: 13px; }
+  .flow__badge {
+    font-family: var(--font-mono); font-size: 11px; padding: 4px 8px; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent-2) 45%, transparent);
+    color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 8%, transparent); white-space: nowrap;
+  }
+  .flow__badge--plan {
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+  .flow h3 { margin: 4px 0 0; font-size: 18px; }
+  .flow__route {
+    font-family: var(--font-mono); font-size: 12.5px; line-height: 1.7;
+    color: var(--muted); padding: 12px 14px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-soft) 75%, transparent);
+    border: 1px solid var(--line); margin: 12px 0;
+  }
+  .flow__route span { color: var(--accent); }
+  .flow p { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+  .flow__result {
+    margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--accent-2) 28%, transparent);
+    background: color-mix(in srgb, var(--accent-2) 6%, transparent);
+    font-size: 13.5px; color: var(--muted);
+  }
+  .flow__result strong { color: var(--text); display: block; margin-bottom: 6px; font-size: 12px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .4px; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; margin-top: 24px; }
+  @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+  .step {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: color-mix(in srgb, var(--bg-soft) 60%, transparent);
+    padding: 18px;
+  }
+  .step__n { font-family: var(--font-mono); color: var(--accent); font-size: 13px; margin-bottom: 8px; display: block; }
+  .step h3 { margin: 0 0 8px; font-size: 16px; }
+  .step p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+  .price-box {
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--card) 85%, transparent);
+    padding: 26px; margin-top: 24px; max-width: 860px;
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px;
+  }
+  @media (max-width: 760px) { .price-box { grid-template-columns: 1fr; } }
+  .price-box h3 { margin: 0 0 10px; font-size: 18px; }
+  .price-box p, .price-box li { color: var(--muted); font-size: 14.5px; line-height: 1.65; }
+  .price-box ul { margin: 10px 0 0; padding-left: 18px; }
+  .price-tag { font-family: var(--font-mono); font-size: 28px; color: var(--text); margin: 6px 0 4px; }
+  .price-tag small { font-size: 14px; color: var(--muted); font-weight: 400; }
+  .price-note { font-size: 13px; color: var(--comment); margin-top: 10px; }
+
+  .cta-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 24px; align-items: center; }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px;
+    border-radius: 10px; border: 1px solid var(--line); color: var(--text);
+    text-decoration: none; font-size: 14px; font-family: var(--font-mono);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .mini { font-size: 13px; color: var(--comment); margin-top: 14px; }
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="https://sunnys8.github.io/Portfolio/">
+        <span class="brand__dot"></span>
+        <span>александра.dev</span>
+      </a>
+      <button class="nav__toggle" aria-label="Открыть меню" aria-expanded="false">≡</button>
+      <nav class="nav__links" aria-label="Навигация">
+        <a href="#pains">Задачи</a>
+        <a href="#solutions">Сценарии</a>
+        <a href="#process">Как работаю</a>
+        <a href="#price">Стоимость</a>
+        <a href="#contact" class="nav__cta">Написать</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero__inner">
+        <div class="hero__copy">
+          <p class="eyebrow"><span class="eyebrow__line"></span>n8n · Ozon / Wildberries / Avito / VK / MAX</p>
+          <p class="hero__tag">// автоматизация рутины продавца</p>
+          <h1>Автоматизация<br><span class="accent">для селлеров</span></h1>
+          <p class="hero__subtitle">alexandra@sellers:~$ what_can_you_do</p>
+          <p class="hero__lead">Настраиваю сценарии для продавцов на Ozon, Wildberries и Avito: цены, заказы, сообщения, отзывы, отчёты. Уведомления и боты — в Telegram, VK или MAX, отчёты — в Google Sheets.</p>
+          <div class="platforms">
+            <span class="platform-tag"><b>Ozon</b> Seller API</span>
+            <span class="platform-tag"><b>Wildberries</b> Seller API</span>
+            <span class="platform-tag"><b>Avito</b> Business API</span>
+            <span class="platform-tag"><b>VK</b> Community</span>
+            <span class="platform-tag"><b>MAX</b> Messenger</span>
+            <span class="platform-tag"><b>+</b> Telegram / Google Sheets</span>
+          </div>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="https://t.me/SashaShyman">Написать в Telegram</a>
+            <a class="btn btn--ghost" href="#solutions">Посмотреть сценарии</a>
+          </div>
+          <ul class="hero__facts">
+            <li><span class="hero__fact-label">формат</span><span class="hero__fact-value">n8n + официальный API</span></li>
+            <li><span class="hero__fact-label">результат</span><span class="hero__fact-value">сценарий под ваш кабинет</span></li>
+            <li><span class="hero__fact-label">старт</span><span class="hero__fact-value">от 15 000 ₽</span></li>
+          </ul>
+        </div>
+        <div class="hero__aside">
+          <div class="terminal">
+            <div class="terminal__bar">
+              <span class="terminal__dot"></span><span class="terminal__dot"></span><span class="terminal__dot"></span>
+              <span class="terminal__title">seller-kit.sh</span>
+            </div>
+            <div class="terminal__body">
+<pre><span class="t-prompt">$</span> n8n run seller-kit --demo
+
+<span class="t-ok">✓</span> цены      5 SKU проверено, 3 алерта
+<span class="t-ok">✓</span> заказы    2 заказа ждут сборку
+<span class="t-ok">✓</span> отзывы    3 черновика ответа готово
+<span class="t-ok">✓</span> финансы   сводка за период: к выплате 4 818 ₽
+
+<span class="t-dim"># демо на тестовых данных
+# боевой режим — после подключения API-ключа</span></pre>
+            </div>
+          </div>
+          <div class="demo-note">
+            <strong>Честно:</strong>
+            <span>Демо-сценарии показаны на тестовых данных. Реальные цифры появляются после подключения к вашему кабинету. Без выдуманных кейсов и обещаний «сэкономили миллион».</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pains">
+      <div class="container">
+        <p class="eyebrow"><span class="eyebrow__line"></span>что обычно забирает время</p>
+        <h2>Рутина продавца, которую можно отдать сценарию</h2>
+        <p class="lead">Проверки руками работают, пока товаров и заказов мало. Потом это превращается в ежедневную ручную работу.</p>
+        <div class="pain-grid">
+          <article class="pain">
+            <span class="pain__tag">цены / остатки</span>
+            <h3>Цены и остатки надо проверять вручную</h3>
+            <p>Конкурент снизил цену или товар закончился — об этом лучше узнавать сразу, а не после просадки продаж.</p>
+          </article>
+          <article class="pain">
+            <span class="pain__tag">заказы / сообщения</span>
+            <h3>Заказы и сообщения теряются в потоке</h3>
+            <p>Новый заказ на Ozon/WB или сообщение на Avito проще получить уведомлением, чем ловить в кабинете.</p>
+          </article>
+          <article class="pain">
+            <span class="pain__tag">отзывы / вопросы</span>
+            <h3>Отзывы копятся, отвечать некогда</h3>
+            <p>Сценарий собирает новые отзывы и готовит черновик ответа. Вам остаётся проверить и отправить.</p>
+          </article>
+          <article class="pain">
+            <span class="pain__tag">отчёт</span>
+            <h3>Отчёт собирается руками</h3>
+            <p>Выручка, комиссия, логистика, возвраты и к выплате — в одной сводке по расписанию, без копипаста.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--soft" id="solutions">
+      <div class="container">
+        <p class="eyebrow"><span class="eyebrow__line"></span>сценарии</p>
+        <h2>Что можно настроить</h2>
+        <p class="lead">Ниже базовые сценарии. Их можно собрать под одну площадку или связать несколько (например, Ozon + WB + отчёт в Google Sheets).</p>
+
+        <div class="flow-grid">
+          <article class="flow">
+            <div class="flow__head">
+              <div><div class="flow__num">Ozon / WB</div><h3>Мониторинг цен и остатков</h3></div>
+              <span class="flow__badge">демо готово</span>
+            </div>
+            <p>Проверка цен и остатков по списку товаров. Уведомление, если конкурент ниже или товар заканчивается.</p>
+            <div class="flow__route"><span>Schedule</span> → товары/цены → <span>IF</span> отклонение → Telegram / таблица</div>
+            <div class="flow__result"><strong>пример результата (демо Ozon)</strong>5 SKU проверено, 3 товара с отклонением: товар, цена конкурента, ваша цена, разница.</div>
+          </article>
+
+          <article class="flow">
+            <div class="flow__head">
+              <div><div class="flow__num">Ozon / WB</div><h3>Заказы и статусы</h3></div>
+              <span class="flow__badge">демо готово</span>
+            </div>
+            <p>Сбор новых заказов и уведомление только по тем, которые ждут сборку или изменили статус.</p>
+            <div class="flow__route"><span>Schedule / Trigger</span> → заказы → <span>IF</span> ждёт сборку → уведомление</div>
+            <div class="flow__result"><strong>пример результата (демо Ozon)</strong>2 заказа к сборке: номер, товар, сумма, город.</div>
+          </article>
+
+          <article class="flow">
+            <div class="flow__head">
+              <div><div class="flow__num">Ozon / WB / Avito</div><h3>Отзывы, вопросы, сообщения</h3></div>
+              <span class="flow__badge">демо готово</span>
+            </div>
+            <p>Сбор новых отзывов/вопросов и подготовка черновика ответа. Негативные и спорные помечаются для ручной проверки.</p>
+            <div class="flow__route"><span>Schedule</span> → отзывы/сообщения → <span>шаблон / AI</span> → черновик + метка</div>
+            <div class="flow__result"><strong>пример результата (демо Ozon)</strong>3 отзыва обработано: благодарность на 4–5в�…, аккуратный ответ на 2в�… + «нужна ручная проверка».</div>
+          </article>
+
+          <article class="flow">
+            <div class="flow__head">
+              <div><div class="flow__num">Ozon / WB</div><h3>Финотчёт за период</h3></div>
+              <span class="flow__badge">демо готово</span>
+            </div>
+            <p>Сводка по операциям: продажи, возвраты, комиссия, логистика, итог к выплате.</p>
+            <div class="flow__route"><span>Schedule</span> → операции → <span>сводка</span> → Google Sheets / Telegram</div>
+            <div class="flow__result"><strong>пример результата (демо Ozon)</strong>Период 7 дней: 3 продажи, 1 возврат, выручка 6 380 ₽, к выплате 4 818 ₽.</div>
+          </article>
+
+          <article class="flow">
+            <div class="flow__head">
+              <div><div class="flow__num">Avito</div><h3>Сообщения и заявки</h3></div>
+              <span class="flow__badge flow__badge--plan">под задачу</span>
+            </div>
+            <p>Уведомление о новых сообщениях/заказах, черновик ответа, фиксация обращения в таблицу.</p>
+            <div class="flow__route"><span>Trigger</span> → сообщение Avito → <span>черновик / уведомление</span> → Telegram / Sheets</div>
+            <div class="flow__result"><strong>что получаете</strong>Быстрый ответ на входящее обращение и понятный лог, кто писал и что нужно сделать.</div>
+          </article>
+
+          <article class="flow">
+            <div class="flow__head">
+              <div><div class="flow__num">Авто + Avito</div><h3>Парсер цен конкурентов</h3></div>
+              <span class="flow__badge flow__badge--plan">под задачу</span>
+            </div>
+            <p>Сбор цен конкурентов по списку ссылок/товаров и отчёт об отклонениях. Для тех, кто продаёт авто/запчасти или следит за рынком вручную.</p>
+            <div class="flow__route"><span>Schedule</span> → источники/таблица → <span>сравнение</span> → отчёт об отклонениях</div>
+            <div class="flow__result"><strong>что получаете</strong>Таблица/уведомление: где цена ушла вниз/вверх и на сколько.</div>
+          </article>
+          <article class="flow">
+            <div class="flow__head">
+              <div><div class="flow__num">VK / MAX / Telegram</div><h3>Бот и уведомления</h3></div>
+              <span class="flow__badge flow__badge--plan">под задачу</span>
+            </div>
+            <p>Бот в VK или MAX для уведомлений, приёма заявок или быстрых ответов клиентам. Можно связать с заказами и сообщениями с площадок.</p>
+            <div class="flow__route"><span>событие</span> (заказ / сообщение / отзыв) → <span>бот VK / MAX</span> → уведомление / ответ</div>
+            <div class="flow__result"><strong>что получаете</strong>Сигнал о важном событии туда, где вам удобно, без постоянной проверки кабинетов.</div>
+          </article>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section" id="process">
+      <div class="container">
+        <p class="eyebrow"><span class="eyebrow__line"></span>процесс</p>
+        <h2>Как это проходит</h2>
+        <div class="steps">
+          <div class="step">
+            <span class="step__n">01</span>
+            <h3>Короткий созвон</h3>
+            <p>15 минут: площадка, задача, куда слать результат (Telegram, таблица, почта).</p>
+          </div>
+          <div class="step">
+            <span class="step__n">02</span>
+            <h3>Подключение</h3>
+            <p>Вы даёте API-ключ. Я собираю сценарий под вашу задачу.</p>
+          </div>
+          <div class="step">
+            <span class="step__n">03</span>
+            <h3>Тест</h3>
+            <p>Проверяем на реальных данных: уведомления, отчёт, фильтры.</p>
+          </div>
+          <div class="step">
+            <span class="step__n">04</span>
+            <h3>Передача</h3>
+            <p>Передаю сценарий, короткую инструкцию и остаюсь на связь по доработкам.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--soft" id="price">
+      <div class="container">
+        <p class="eyebrow"><span class="eyebrow__line"></span>стоимость</p>
+        <h2>Прозрачно</h2>
+        <div class="price-box">
+          <div>
+            <h3>Настройка сценария</h3>
+            <div class="price-tag">от 15 000 ₽ <small>/ сценарий</small></div>
+            <p>Точная цена зависит от задачи: один сценарий с уведомлением или связка (например, заказы + отзывы + отчёт в Google Sheets).</p>
+            <p class="price-note">Предоплата 50%. Остальное — после теста и передачи.</p>
+          </div>
+          <div>
+            <h3>Что входит</h3>
+            <ul>
+              <li>созвон и уточнение задачи</li>
+              <li>настройка сценария в n8n</li>
+              <li>подключение к API Ozon / WB / Avito</li>
+              <li>тест на ваших данных</li>
+              <li>короткая инструкция</li>
+            </ul>
+            <p class="price-note">Сопровождение и доработки — по договорённости (обычно 3–5 тыс. ₽/мес).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="contact">
+      <div class="container">
+        <p class="eyebrow"><span class="eyebrow__line"></span>контакт</p>
+        <h2>Обсудим задачу</h2>
+        <p class="lead">Напишите, какая площадка (Ozon, WB, Avito, VK, MAX), что хотите автоматизировать и куда присылать результат. Отвечу честно — подойдёт ли сценарий под вашу задачу.</p>
+        <div class="cta-row">
+          <a class="btn btn--primary" href="https://t.me/SashaShyman">Написать в Telegram</a>
+          <a class="btn-ghost" href="https://sunnys8.github.io/Portfolio/">Портфолио и кейсы</a>
+          <a class="btn-ghost" href="https://github.com/SunnyS8">GitHub</a>
+        </div>
+        <p class="mini">Александра Сарычева · аналитика и автоматизация · Ставрополь, удалённо</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer__inner">
+      <span>© 2026 Александра Сарычева</span>
+      <span class="footer__note">лендинг для селлеров · демо-сценарии на тестовых данных</span>
+    </div>
+  </footer>
+
+  <script>
+    const toggle = document.querySelector('.nav__toggle');
+    const links = document.querySelector('.nav__links');
+    if (toggle && links) {
+      toggle.addEventListener('click', () => {
+        const open = links.classList.toggle('is-open');
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
+  </script>
+</body>
+</html>
